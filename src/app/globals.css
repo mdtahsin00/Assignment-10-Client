@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root {
+  --gb-primary: #14532d;
+  --gb-primary-hover: #166534;
+  --gb-soft: #f0fdf4;
+  --gb-surface: #ffffff;
+}
+
+body {
+  background-color: #f8faf8;
+  color: #0f172a;
+}
