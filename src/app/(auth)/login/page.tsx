@@ -3,10 +3,12 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { signIn } from "@/lib/auth-client";
+import { greenbasketApi } from "@/services/greenbasket.service";
 import { toast } from "sonner";
 
 const loginSchema = z.object({
@@ -16,15 +18,23 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 /** Only allow internal redirects — never bounce a freshly logged-in user off-site. */
-function safeNext(raw: string | null): string {
+function safeNext(raw: string | null): string | null {
   if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
-  return "/";
+  return null;
+}
+
+function dashboardForRole(role?: string): string {
+  if (role === "admin") return "/dashboard/admin";
+  if (role === "store_manager") return "/dashboard/manager";
+  return "/dashboard/customer";
 }
 
 function LoginForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const params = useSearchParams();
-  const nextUrl = safeNext(params.get("next"));
+  const explicitNext = safeNext(params.get("next"));
+  const registerNext = explicitNext ?? "/";
 
   const {
     register,
@@ -38,8 +48,25 @@ function LoginForm() {
       toast.error(res.error.message ?? "Invalid credentials");
       return;
     }
+
+    let role = (res.data?.user as { role?: string } | undefined)?.role;
+    try {
+      const me = (await greenbasketApi.getMe()).data;
+      role = me.role ?? role;
+      queryClient.setQueryData(["me"], me);
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? `Signed in, but session could not be loaded: ${err.message}`
+          : "Signed in, but session could not be loaded. Please try again."
+      );
+      return;
+    }
+
     toast.success("Welcome back!");
-    router.push(nextUrl);
+    const target = explicitNext && explicitNext !== "/" ? explicitNext : dashboardForRole(role);
+    router.replace(target);
     router.refresh();
   }
 
@@ -81,7 +108,7 @@ function LoginForm() {
           <span>
             New here?{" "}
             <Link
-              href={`/register?next=${encodeURIComponent(nextUrl)}`}
+              href={`/register?next=${encodeURIComponent(registerNext)}`}
               className="font-semibold text-emerald-800 hover:underline"
             >
               Create an account

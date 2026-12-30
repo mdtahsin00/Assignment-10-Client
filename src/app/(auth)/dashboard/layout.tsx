@@ -29,7 +29,7 @@ const LINKS: Record<string, Array<{ href: string; label: string }>> = {
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, isRefetching } = useSession();
   const isLoggedIn = Boolean(session?.user);
 
   const { data: me, isLoading } = useQuery({
@@ -39,12 +39,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (!isPending && !isLoggedIn) {
+    if (!isPending && !isRefetching && !isLoggedIn) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     }
-  }, [isPending, isLoggedIn, pathname, router]);
+  }, [isPending, isRefetching, isLoggedIn, pathname, router]);
 
-  if (isPending || (isLoggedIn && isLoading)) {
+  if (isPending || (isRefetching && !isLoggedIn) || (isLoggedIn && isLoading)) {
     return <div className="p-16 text-center text-sm text-slate-500">Loading your dashboard…</div>;
   }
 

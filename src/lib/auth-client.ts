@@ -2,7 +2,12 @@ import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_AUTH_URL ?? "http://localhost:5000",
+  // Use the current origin in the browser so Next.js rewrites proxy /api/auth/*
+  // as first-party requests (prevents browsers from blocking cross-site cookies).
+  baseURL:
+    typeof window !== "undefined"
+      ? window.location.origin
+      : (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   fetchOptions: {
     credentials: "include",
   },

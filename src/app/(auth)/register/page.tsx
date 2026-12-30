@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -31,6 +32,7 @@ function safeNext(raw: string | null): string {
 
 function RegisterForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const params = useSearchParams();
   const nextUrl = safeNext(params.get("next"));
 
@@ -63,10 +65,12 @@ function RegisterForm() {
       toast.error(res.error.message ?? "Registration failed");
       return;
     }
+    queryClient.invalidateQueries({ queryKey: ["me"] });
+    queryClient.invalidateQueries({ queryKey: ["cart"] });
     toast.success("Account created! Welcome to GreenBasket.");
     // If the visitor arrived via login with a return-to-product URL
     // (e.g. they were sent to login from a product details page), honour it.
-    router.push(
+    router.replace(
       nextUrl !== "/"
         ? nextUrl
         : values.role === "store_manager"
